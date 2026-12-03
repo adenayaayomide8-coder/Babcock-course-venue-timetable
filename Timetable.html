@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Babcock University - Course Venue Timetable</title>
+<style>
+body{font-family:Arial; padding:20px; background:#f0f2f5}
+.header{text-align:center; background:#0b3d91; color:white; padding:15px; border-radius:10px}
+.card{background:white; padding:15px; border-radius:10px; margin-top:15px}
+input,select{padding:8px; margin:5px}
+button{padding:9px 14px; background:#0b3d91; color:white; border:none; border-radius:5px; cursor:pointer}
+table{width:100%; border-collapse:collapse; background:white; margin-top:10px}
+th,td{border:1px solid #ccc; padding:8px; text-align:center; font-size:13px}
+th{background:#0b3d91; color:white}
+</style>
+</head>
+<body>
+<div class="header">
+<h2>BABCOCK UNIVERSITY</h2>
+<p>Course Venue Timetable System | COS 201 Project</p>
+</div>
+<div class="card">
+<h3>Add Course</h3>
+<input id="course" placeholder="Course Code e.g COS 201">
+<input id="title" placeholder="Course Title">
+<input id="lecturer" placeholder="Lecturer">
+<input id="venue" placeholder="Venue e.g E-Block 203">
+<select id="day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select>
+<select id="time"><option>8:00-9:00</option><option>9:00-10:00</option><option>10:00-11:00</option><option>11:00-12:00</option><option>12:00-1:00</option><option>1:00-2:00</option><option>2:00-3:00</option><option>3:00-4:00</option></select>
+<br><br>
+<button onclick="addCourse()">Add To Timetable</button>
+<button onclick="exportExcel()">Export Excel</button>
+<button onclick="window.print()">Export PDF</button>
+<p id="msg" style="color:red"></p>
+</div>
+<div class="card">
+<h3>Timetable - Babcock Template View</h3>
+<table id="grid"></table>
+<h3>All Entries</h3>
+<table id="list"></table>
+</div>
+<script>
+let data = JSON.parse(localStorage.getItem('timetable')||'[]');
+let times = ["8:00-9:00","9:00-10:00","10:00-11:00","11:00-12:00","12:00-1:00","1:00-2:00","2:00-3:00","3:00-4:00"];
+let days = ["Monday","Tuesday","Wednesday","Thursday","Friday"];
+function render(){
+  let g = '<tr><th>Day / Time</th>' + times.map(t=>`<th>${t}</th>`).join('') + '</tr>';
+  days.forEach(d=>{
+    g += `<tr><td><b>${d}</b></td>`;
+    times.forEach(t=>{
+      let f = data.find(x=>x.day==d && x.time==t);
+      g += `<td>${f ? f.course+'<br>'+f.venue+'<br><small>'+f.lecturer+'</small>' : '-'}</td>`;
+    });
+    g += '</tr>';
+  });
+  document.getElementById('grid').innerHTML = g;
+  let l = '<tr><th>Course</th><th>Title</th><th>Lecturer</th><th>Venue</th><th>Day</th><th>Time</th><th>Action</th></tr>';
+  data.forEach((c,i)=>{ l += `<tr><td>${c.course}</td><td>${c.title}</td><td>${c.lecturer}</td><td>${c.venue}</td><td>${c.day}</td><td>${c.time}</td><td><button onclick="del(${i})">Delete</button></td></tr>`; });
+  document.getElementById('list').innerHTML = l;
+}
+function addCourse(){
+  let c = {course:course.value, title:title.value, lecturer:lecturer.value, venue:venue.value, day:day.value, time:time.value};
+  let clash = data.find(x=>x.venue.toLowerCase()==c.venue.toLowerCase() && x.day==c.day && x.time==c.time);
+  if(clash){ document.getElementById('msg').innerText = 'CLASH! '+clash.venue+' already booked for '+clash.course; return; }
+  if(!c.course || !c.venue){ document.getElementById('msg').innerText='Fill Course Code and Venue'; return; }
+  document.getElementById('msg').innerText='';
+  data.push(c); localStorage.setItem('timetable', JSON.stringify(data)); render();
+}
+function del(i){ data.splice(i,1); localStorage.setItem('timetable', JSON.stringify(data)); render(); }
+function exportExcel(){
+  let csv='Course Code,Title,Lecturer,Venue,Day,Time\n';
+  data.forEach(c=> csv+=`${c.course},${c.title},${c.lecturer},${c.venue},${c.day},${c.time}\n`);
+  let blob = new Blob([csv], {type:'text/csv'});
+  let a=document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download='Babcock_Timetable.csv';
+  a.click();
+}
+render();
+</script>
+</body>
+</html>
